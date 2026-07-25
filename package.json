@@ -3,9 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon --exec babel-node server.js",
-    "start": "babel-node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon --exec babel-node server.js"
   },
   "author": "",
   "license": "ISC",
@@ -20,7 +19,6 @@
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "express": "^4.21.2",
-    "express-session": "^1.18.1",
     "jsonwebtoken": "^9.0.2",
     "mathjs": "^14.4.0",
     "moment": "^2.30.1",
@@ -28,15 +26,17 @@
     "mysql2": "^3.12.0",
     "node-cron": "^3.0.3",
     "nodemailer": "^6.10.1",
+    "nodemon": "^3.1.9",
     "pdfkit": "^0.17.0",
     "redis": "^4.7.0",
-    "sequelize": "^6.37.5"
+    "sequelize": "^6.37.5",
+    "winston": "^3.17.0",
+    "winston-daily-rotate-file": "^5.0.0"
   },
   "devDependencies": {
     "@babel/cli": "^7.26.4",
     "@babel/core": "^7.26.9",
     "@babel/node": "^7.26.0",
-    "@babel/preset-env": "^7.26.9",
-    "nodemon": "^3.1.9"
+    "@babel/preset-env": "^7.26.9"
   }
 }

@@ -1,33 +1,18 @@
-import { Sequelize, DataTypes } from 'sequelize';
-import mysql from 'mysql2';
-import 'dotenv/config';
+import { Sequelize, DataTypes } from 'sequelize'
+import mysql from 'mysql2'
+import logger from './logger.js' // Import logger cùng cấp
 
-let sequelize;
-
-// Nếu trên Render có cài DB_URL thì dùng cái này (Dành cho Aiven MySQL)
-if (process.env.DB_URL) {
-  sequelize = new Sequelize(process.env.DB_URL, {
+const sequelize = new Sequelize(
+  'doan4',
+  'root',
+  'root',
+  {
+    host: 'mysql', // ⚠️ giống mongo → host = service name
     dialect: 'mysql',
+    // Nếu bạn muốn lưu lịch sử các câu SQL vào file log, thay vì để false hãy dùng dòng dưới:
+    // logging: (msg) => logger.debug(msg),
     logging: false,
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false // Bắt buộc để kết nối qua cloud không bị lỗi chứng chỉ
-      }
-    }
-  });
-} else {
-  // Nếu không có DB_URL thì dùng Local (Dành cho Docker dưới máy bạn)
-  sequelize = new Sequelize(
-    process.env.DB_NAME || 'doan4',
-    process.env.DB_USER || 'root',
-    process.env.DB_PASSWORD || 'root',
-    {
-      host: process.env.DB_HOST || 'mysql',
-      dialect: process.env.DB_DIALECT || 'mysql',
-      logging: false,
-    }
-  );
-}
+  }
+)
 
-export { sequelize, DataTypes };
+export { sequelize, DataTypes }

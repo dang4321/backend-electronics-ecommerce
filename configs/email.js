@@ -1,13 +1,11 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv/config';
-
-// Tự động lấy URL của Backend từ biến môi trường, hoặc dùng link Render của bạn
-const BACKEND_URL = process.env.BACKEND_URL;
+import logger from './logger.js'; // Import logger cùng cấp
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
-  port: 465,           // SỬA: Đổi từ 587 sang 465
-  secure: true,        // SỬA: Đổi từ false sang true
+  port: 587,
+  secure: false, // true cho port 465, false cho port 587
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
@@ -16,8 +14,7 @@ const transporter = nodemailer.createTransport({
 
 const sendVerificationEmail = async (email, verificationToken) => {
   try {
-    // Sửa localhost thành BACKEND_URL
-    const verificationUrl = `${BACKEND_URL}/api/v1/verifyemail?token=${verificationToken}`;
+    const verificationUrl = `http://localhost:3000/api/v1/verifyemail?token=${verificationToken}`;
     const mailOptions = {
       from: `"ESHOP" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -30,10 +27,10 @@ const sendVerificationEmail = async (email, verificationToken) => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`Email sent to ${email}: ${info.messageId}`);
+    logger.info('Verification email sent', { email, messageId: info.messageId });
     return info;
   } catch (error) {
-    console.error('Error sending verification email:', error);
+    logger.error('Error sending verification email', { email, error: error.message });
     throw error;
   }
 };
@@ -60,10 +57,10 @@ const sendOrderConfirmationEmail = async (email, orderId, userName, totalPrice, 
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`Order confirmation email sent to ${email}: ${info.messageId}`);
+    logger.info('Order confirmation email sent', { email, orderId, messageId: info.messageId });
     return info;
   } catch (error) {
-    console.error('Error sending order confirmation email:', error);
+    logger.error('Error sending order confirmation email', { email, orderId, error: error.message });
     throw error;
   }
 };
@@ -95,10 +92,10 @@ const sendZaloPayConfirmationEmail = async (email, orderId, userName, totalPrice
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`ZaloPay confirmation email sent to ${email}: ${info.messageId}`);
+    logger.info('ZaloPay confirmation email sent', { email, orderId, messageId: info.messageId });
     return info;
   } catch (error) {
-    console.error('Error sending ZaloPay confirmation email:', error);
+    logger.error('Error sending ZaloPay confirmation email', { email, orderId, error: error.message });
     throw error;
   }
 };
@@ -106,8 +103,7 @@ const sendZaloPayConfirmationEmail = async (email, orderId, userName, totalPrice
 // đổi mât khẩu
 const sendPasswordResetEmail = async (email, resetToken) => {
   try {
-    // Sửa localhost thành BACKEND_URL
-    const resetUrl = `${BACKEND_URL}/api/v1/reset-password?token=${resetToken}`;
+    const resetUrl = `http://localhost:3000/api/v1/reset-password?token=${resetToken}`;
     const mailOptions = {
       from: `"ESHOP" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -121,10 +117,10 @@ const sendPasswordResetEmail = async (email, resetToken) => {
     };
 
     const info = await transporter.sendMail(mailOptions);
-    console.log(`Password reset email sent to ${email}: ${info.messageId}`);
+    logger.info('Password reset email sent', { email, messageId: info.messageId });
     return info;
   } catch (error) {
-    console.error('Error sending password reset email:', error);
+    logger.error('Error sending password reset email', { email, error: error.message });
     throw error;
   }
 };
