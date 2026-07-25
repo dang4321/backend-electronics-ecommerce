@@ -1,20 +1,26 @@
 import nodemailer from 'nodemailer';
-import dotenv from 'dotenv/config';
-import logger from './logger.js'; // Import logger cùng cấp
+import 'dotenv/config';
+import logger from './logger.js';
+
+// Lấy URL từ biến môi trường (Render)
+const BACKEND_URL = process.env.BACKEND_URL;
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
-  port: 587,
-  secure: false, // true cho port 465, false cho port 587
+  port: 465,           // Bắt buộc giữ 465 cho môi trường cloud
+  secure: true,        // Đi kèm với port 465
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
 });
 
+// Xác nhận email
 const sendVerificationEmail = async (email, verificationToken) => {
   try {
-    const verificationUrl = `http://localhost:3000/api/v1/verifyemail?token=${verificationToken}`;
+    // Dùng BACKEND_URL thay vì localhost
+    const verificationUrl = `${BACKEND_URL}/api/v1/verifyemail?token=${verificationToken}`;
+    
     const mailOptions = {
       from: `"ESHOP" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -35,6 +41,7 @@ const sendVerificationEmail = async (email, verificationToken) => {
   }
 };
 
+// Xác nhận đơn hàng
 const sendOrderConfirmationEmail = async (email, orderId, userName, totalPrice, address, phone) => {
   try {
     const mailOptions = {
@@ -65,6 +72,7 @@ const sendOrderConfirmationEmail = async (email, orderId, userName, totalPrice, 
   }
 };
 
+// Xác nhận ZaloPay
 const sendZaloPayConfirmationEmail = async (email, orderId, userName, totalPrice, address, phone, paymentTime) => {
   try {
     const formattedPaymentTime = new Date(paymentTime).toLocaleString('vi-VN', {
@@ -100,10 +108,12 @@ const sendZaloPayConfirmationEmail = async (email, orderId, userName, totalPrice
   }
 };
 
-// đổi mât khẩu
+// Yêu cầu đặt lại mật khẩu
 const sendPasswordResetEmail = async (email, resetToken) => {
   try {
-    const resetUrl = `http://localhost:3000/api/v1/reset-password?token=${resetToken}`;
+    // Dùng BACKEND_URL thay vì localhost
+    const resetUrl = `${BACKEND_URL}/api/v1/reset-password?token=${resetToken}`;
+    
     const mailOptions = {
       from: `"ESHOP" <${process.env.EMAIL_USER}>`,
       to: email,
