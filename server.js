@@ -10,10 +10,16 @@ import { createClient } from 'redis';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import './configs/cleanup.js';
-import logger from './configs/logger.js'; // Import từ thư mục configs
+import logger from './configs/logger.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+
+// Cần thiết để Session Cookie hoạt động trên HTTPS Proxy của Render
+if (isProd) {
+  app.set('trust proxy', 1);
+}
 
 /* ===================== MIDDLEWARE ===================== */
 app.use(express.urlencoded({ extended: true }));
@@ -25,19 +31,24 @@ app.use('/images', express.static(path.join(process.cwd(), 'images')));
 viewEngine(app);
 
 /* ===================== REDIS ===================== */
-const redisClient = createClient({
-  socket: {
-    host: process.env.REDIS_HOST || 'redis',
-    port: process.env.REDIS_PORT || 6379,
-  },
-});
+// Tự động chọn REDIS_URL trên Render hoặc socket config ở Local
+const redisClient = createClient(
+  process.env.REDIS_URL
+    ? { url: process.env.REDIS_URL }
+    : {
+        socket: {
+          host: process.env.REDIS_HOST || 'redis',
+          port: Number(process.env.REDIS_PORT) || 6379,
+        },
+      }
+);
 
 redisClient.on('error', (err) => {
   logger.error('❌ Redis Error', { error: err.message, stack: err.stack });
 });
 
 await redisClient.connect();
-logger.info('Redis connected');
+logger.info('✅ Redis connected');
 
 /* ===================== SESSION ===================== */
 const redisStore = new RedisStore({
@@ -48,25 +59,26 @@ const redisStore = new RedisStore({
 app.use(
   session({
     store: redisStore,
-    secret: process.env.Ad_Session_Secret,
+    secret: process.env.Ad_Session_Secret || 'secret-tam-thoi',
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false,
+      secure: isProd, // Bật secure cookie trên môi trường Production (HTTPS)
       httpOnly: true,
       maxAge: 1000 * 60 * 60, // 1 giờ
+      sameSite: isProd ? 'none' : 'lax', // Cho phép truyền cookie giữa Vercel và Render
     },
   })
 );
 
-/* ===================== CORS (ĐÃ CẬP NHẬT) ===================== */
-// Danh sách cứng cũ
-const hardcodedOrigins = ['http://localhost:3001', 'http://localhost:8080'];
+/* ===================== CORS ===================== */
+const hardcodedOrigins = [
+  'http://localhost:3001',
+  'http://localhost:8080',
+  'https://frontend-electronics-ecommerce-sigma.vercel.app', // Domain Vercel (bỏ dấu / ở cuối)
+];
 
-// Lấy thêm từ ENV (nếu có)
 const envOrigin = process.env.FRONTEND_URL;
-
-// Gộp lại thành mảng cuối cùng
 const finalOrigins = envOrigin ? [...hardcodedOrigins, envOrigin] : hardcodedOrigins;
 
 app.use(
