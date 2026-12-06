@@ -3,7 +3,7 @@ import { sequelize, DataTypes } from '../configs/connectDatabase.js';
 import { Product } from './productModel.js';
 import { Stock } from './stockModel.js';
 import { Op } from 'sequelize';
-import logger from '../configs/logger.js'; // Import custom logger
+import logger from '../configs/logger.js';
 
 const StockHistory = sequelize.define('StockHistory', {
     history_id: {

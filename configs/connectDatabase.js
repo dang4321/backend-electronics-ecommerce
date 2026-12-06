@@ -1,42 +1,48 @@
 import { Sequelize, DataTypes } from 'sequelize';
-import mysql from 'mysql2';
-import 'dotenv/config';
-import logger from './logger.js'; // Nhúng logger từ file mới
+import 'dotenv/config'; // Nạp biến môi trường từ .env
+import logger from './logger.js';
 
 let sequelize;
 
-// DB URL Dành cho Aiven MySQL
-if (process.env.DB_URL) {
-  sequelize = new Sequelize(process.env.DB_URL, {
-    dialect: 'mysql',
-    // Bật dòng dưới nếu muốn xem chi tiết câu lệnh SQL trong file log
-    // logging: (msg) => logger.debug(msg),
+// Ưu tiên lấy DATABASE_URL từ Layerbase (Cloud) hoặc DB_URL từ Render
+const dbUrl = process.env.DATABASE_URL || process.env.DB_URL;
+
+if (dbUrl) {
+  // Cấu hình cho Cloud MariaDB / MySQL (Layerbase / Render)
+  sequelize = new Sequelize(dbUrl, {
+    dialect: 'mysql', // MariaDB 11.8 tương thích hoàn toàn với dialect mysql
     logging: false,
     dialectOptions: {
       ssl: {
         require: true,
-        rejectUnauthorized: false // Bắt buộc để kết nối qua cloud không bị lỗi chứng chỉ
+        rejectUnauthorized: false // Cho phép kết nối SSL tới Cloud Layerbase
       }
+    },
+    pool: {
+      max: 5,        // Giới hạn pool kết nối cho gói Free Tier
+      min: 0,
+      acquire: 30000,
+      idle: 10000
     }
   });
 } else {
-  // Nếu không có DB_URL thì dùng Local (Dành cho Docker dưới máy bạn)
+  // Cấu hình chạy Local (XAMPP phpMyAdmin)
   sequelize = new Sequelize(
-    process.env.DB_NAME || 'doan4',
+    process.env.DB_NAME || 'electronics_ecommerce',
     process.env.DB_USER || 'root',
-    process.env.DB_PASSWORD || 'root',
+    process.env.DB_PASSWORD || '',
     {
-      host: process.env.DB_HOST || 'mysql',
-      dialect: process.env.DB_DIALECT || 'mysql',
-      // logging: (msg) => logger.debug(msg),
+      host: process.env.DB_HOST || 'localhost',
+      port: process.env.DB_PORT || 3306,
+      dialect: 'mysql',
       logging: false,
     }
   );
 }
 
-// Test kết nối và sử dụng logger để ghi nhận trạng thái
+// Kiểm tra trạng thái kết nối
 sequelize.authenticate()
-  .then(() => logger.info('✅ Database MySQL connected successfully'))
-  .catch((err) => logger.error('❌ MySQL Connection Error', { error: err.message, stack: err.stack }));
+  .then(() => logger.info('✅ Database Layerbase MariaDB connected successfully'))
+  .catch((err) => logger.error('❌ Database Connection Error', { error: err.message, stack: err.stack }));
 
 export { sequelize, DataTypes };

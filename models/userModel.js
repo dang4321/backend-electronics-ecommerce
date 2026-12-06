@@ -2,7 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { sequelize, DataTypes } from '../configs/connectDatabase.js';
 import { Op } from 'sequelize';
-import logger from '../configs/logger.js'; // Import custom logger
+import logger from '../configs/logger.js';
 import { PendingUsers } from './PendingUserModel.js';
 import { v4 as uuidv4 } from 'uuid';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../configs/email.js';
@@ -324,7 +324,7 @@ const getUserByUsernameAPI = async (username) => {
 };
 
 //////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////// api//////////////////////////////////////////////////
+//////////////////////////////////////// API//////////////////////////////////////////////////
 
 const getDetailUserByUsernameAPI = async (username) => {
     try {

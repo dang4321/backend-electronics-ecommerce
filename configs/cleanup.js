@@ -11,11 +11,7 @@ cron.schedule('0 * * * *', async () => {
         expiresAt: { [Op.lt]: new Date() },
       },
     });
-    
-    // TỐI ƯU: Chỉ ghi log nếu thực sự có user bị xóa để tránh rác file log mỗi giờ
-    if (deleted > 0) {
-      logger.info(`Deleted ${deleted} expired pending users`, { action: 'cron_cleanup' });
-    }
+    logger.info(`Deleted ${deleted} expired pending users`);
   } catch (error) {
     logger.error('Error cleaning up expired pending users', { error: error.message, stack: error.stack });
   }

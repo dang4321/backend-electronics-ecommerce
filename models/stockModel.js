@@ -1,6 +1,6 @@
 import { sequelize, DataTypes } from '../configs/connectDatabase.js';
 import { Op } from 'sequelize';
-import logger from '../configs/logger.js'; // Import custom logger
+import logger from '../configs/logger.js';
 import { Product } from './productModel.js';
 
 const Stock = sequelize.define('Stock', {

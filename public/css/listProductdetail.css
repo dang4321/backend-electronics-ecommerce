@@ -50,6 +50,7 @@
     color: #218282;
 }
 
+/* Đồng bộ Pagination giống hệt listproduct */
 .listdetails-pagination .page-link {
     background-color: #218282;
     color: white;
@@ -59,18 +60,45 @@
 .listdetails-pagination .page-link:hover {
     background-color: white;
     color: #218282;
+    border: 1px solid #218282;
 }
 
 .listdetails-pagination .active .page-link {
-    background-color: #218282;
+    background-color: #125e5e;
     color: white;
+    font-weight: bold;
+    border: none;
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
 }
 
-.listdetails-pagination .disabled .page-link {
-    background-color: #ddd;
-    color: #bbb;
-}
+/* Responsive cho màn hình nhỏ */
+@media (max-width: 600px) {
+    .listdetails-filter-search-container {
+        flex-direction: column;
+    }
 
-.listdetails-pagination .page-link {
-    border-radius: 0 !important;
+    .listdetails-searchinput {
+        width: 100% !important;
+        margin-top: 5px;
+    }
+
+    .listdetails-action-btns {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .listdetails-action-btns .btn {
+        width: 100%;
+        margin-bottom: 5px;
+    }
+
+    .listdetails-container {
+        flex-direction: column !important;
+        gap: 10px;
+    }
+
+    .listdetails-filter-container {
+        display: flex;
+        justify-content: flex-end;
+    }
 }
