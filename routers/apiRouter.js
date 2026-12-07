@@ -18,25 +18,26 @@ const router = express.Router();
 
 const initAPIRoute = (app) => {
 
-    // Lấy sản phẩm hiển thị trang chủ (4 sản phẩm mới nhất)
+    // Sản phẩm trang chủ
     router.get('/latestproducts/:id', ProductController.getLatestProductsAPI);
     router.get('/latestproducts', ProductController.getLatestProductsAPI);
     router.get('/listlatestproduct', ProductController.listLatestProductAPI);
 
-    // Lấy chi tiết sản phẩm theo ID (Bao gồm Stock + Brand + Category + Dynamic Technical Details)
+    // Chi tiết sản phẩm
     router.get('/productdetail/:id', ProductController.getProductDetailAPI);
 
-    // Lấy danh sách loại sản phẩm & hãng
+    // Danh mục & Thương hiệu
     router.get('/listcategory', CategoryController.getAllCategoryAPI);
     router.get('/listbrand', BrandController.getAllBrandAPI);
 
-    // Danh sách sản phẩm (Có phân trang, bộ lọc)
+    // Danh sách sản phẩm
     router.get('/listproduct', ProductController.listProductAPI);
 
     // Đăng nhập, Đăng xuất, Refresh Token
     router.post('/login', userMiddlewareController.userLoginAPI);
     router.get('/refresh-token', userMiddlewareController.refreshTokenAPI);
-    router.get('/logout', userMiddlewareController.userMiddlewareAPI, userMiddlewareController.userLogoutAPI);
+    // Bỏ middleware xác thực tại route /logout
+    router.get('/logout', userMiddlewareController.userLogoutAPI);
     router.get('/account', userMiddlewareController.userMiddlewareAPI, userMiddlewareController.getAccountAPI);
     router.get('/detailuserbyusername/:username', userMiddlewareController.userMiddlewareAPI, userMiddlewareController.getdetailUserbyUsernameAPI);
 
@@ -72,29 +73,28 @@ const initAPIRoute = (app) => {
     router.get('/reset-password', userMiddlewareController.getResetPasswordAPI);
     router.post('/reset-password', userMiddlewareController.resetPasswordAPI);
 
-    // Gợi ý sản phẩm (AI / Recommendation)
+    // Gợi ý sản phẩm
     router.get('/recommend/collaborative/:username?', getCollaborativeRecommendationsController);
     router.get('/recommend/product-based/:productId', getProductBasedRecommendationsController);
     router.get('/recommend/popularity-based', getPopularityBasedRecommendationsController);
 
-    // Đánh giá sản phẩm (Reviews)
+    // Đánh giá sản phẩm
     router.post('/review', userMiddlewareController.userMiddlewareAPI, ReviewController.addReviewAPI);
     router.put('/review', userMiddlewareController.userMiddlewareAPI, ReviewController.updateReviewAPI);
     router.get('/reviews/:product_id', ReviewController.getReviewsByProductAPI);
     router.get('/user-review', userMiddlewareController.userMiddlewareAPI, ReviewController.getUserReviewAPI);
     router.get('/latestreviews', ReviewController.getLatestReviewsAPI);
 
-    //Thông báo dành cho người dùng (User Notifications API)
+    // Thông báo người dùng
     router.get('/user-notifications', userMiddlewareController.userMiddlewareAPI, NotificationController.getUserNotificationsAPI);
     router.get('/user-notifications/unread-count', userMiddlewareController.userMiddlewareAPI, NotificationController.getUnreadCountAPI);
     router.patch('/user-notifications/read/:id', userMiddlewareController.userMiddlewareAPI, NotificationController.markReadAPI);
     router.patch('/user-notifications/read-all', userMiddlewareController.userMiddlewareAPI, NotificationController.markAllReadAPI);
 
-    //API Cài đặt thông báo người dùng (User Notification Settings API)
+    // Cài đặt thông báo
     router.get('/user-notification-settings', userMiddlewareController.userMiddlewareAPI, NotificationSettingController.getUserSettingsAPI);
     router.patch('/user-notification-settings', userMiddlewareController.userMiddlewareAPI, NotificationSettingController.updateUserSettingsAPI);
 
-    // Gắn router vào ứng dụng Express
     return app.use('/api/v1', router);
 };
 

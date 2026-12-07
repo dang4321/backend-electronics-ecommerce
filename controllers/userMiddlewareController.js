@@ -1,18 +1,23 @@
-// user Middleware and login/logout and register
 import express from "express";
 import userModel from '../models/userModel.js'; 
 import notificationModel from '../models/notificationModel.js'; 
 import dotenv from 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import jwt  from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import fs from 'fs';
 import path from 'path';
-import logger from '../configs/logger.js'; // Import custom logger
+import logger from '../configs/logger.js';
 
-/////////////////Đăng nhập, Đăng xuất, xác thực người dùng, Đăng ký///////////////////////
+// Cấu hình Cookie chuẩn Cross-Domain (Vercel -> Render)
+const isProduction = process.env.NODE_ENV === 'production';
+const getCookieOptions = () => ({
+    httpOnly: true,
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax'
+});
 
-// XỬ LÝ ĐĂNG NHẬP USer
-// Xử lý đăng nhập và trả về refresh token
 const userLoginAPI = async (req, res) => {
     const { username, password } = req.body;
   
@@ -47,29 +52,27 @@ const userLoginAPI = async (req, res) => {
         avatar: user.avatar
       };
   
-      const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });  // Token sống 15 phút
-      const refreshToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' }); // Refresh token sống 7 ngày
+      const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });
+      const refreshToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
   
       logger.info('Đăng nhập API thành công', { username, userId: user.user_id });
-      // Gửi cả access token và refresh token về client
-      res.cookie('jwt', refreshToken, { httpOnly: true, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 }); // lưu refresh token trong cookie
+      
+      res.cookie('jwt', refreshToken, getCookieOptions());
       return res.status(200).json({ accessToken });
     } catch (error) {
       logger.error('Lỗi trong userLoginAPI', { error: error.message, stack: error.stack, username });
       return res.status(500).json({ message: 'Internal server error' });
     }
-  };
-  
+};
 
-  // Cải tiến route để làm mới access token
 const refreshTokenAPI = (req, res) => {
-    const token = req.cookies.jwt; // Lấy refresh token từ cookie
+    const token = req.cookies.jwt;
     if (!token) {
       logger.warn('Làm mới token thất bại: Không có refresh token trong cookie');
       return res.status(401).json({ message: 'Vui lòng đăng nhập lại.' });
     }
   
-    const decoded = verifyToken(token); // Giải mã refresh token
+    const decoded = verifyToken(token);
     if (!decoded) {
       logger.warn('Làm mới token thất bại: Refresh token không hợp lệ hoặc hết hạn');
       return res.status(403).json({ message: 'Refresh token không hợp lệ, vui lòng đăng nhập lại.' });
@@ -83,13 +86,11 @@ const refreshTokenAPI = (req, res) => {
       avatar: decoded.avatar
     };
   
-    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });  // Tạo access token mới
+    const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });
     logger.info('Làm mới Access Token thành công', { username: decoded.username });
     return res.json({ accessToken });
-  };
-  
+};
 
-//giải mã token
 const verifyToken = (token) => {
     if (!token || token.split('.').length !== 3) {
         logger.warn('Định dạng JWT không hợp lệ', { token: token ? `${token.substring(0, 10)}...` : 'null' });
@@ -104,11 +105,9 @@ const verifyToken = (token) => {
     }
 };
 
-// Xác thực Middleware (Đã chuẩn hóa để đọc Access Token từ React gửi lên)
 const userMiddlewareAPI = (req, res, next) => {
     const authHeader = req.headers.authorization; 
 
-    // Kiểm tra Header
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         logger.warn('Middleware: Không tìm thấy Access Token hoặc sai định dạng', { path: req.originalUrl });
         return res.status(401).json({
@@ -117,9 +116,8 @@ const userMiddlewareAPI = (req, res, next) => {
         });
     }
 
-    // Tách lấy Token
     const token = authHeader.split(' ')[1]; 
-    const decoded = verifyToken(token); // Giải mã token
+    const decoded = verifyToken(token);
 
     if (!decoded) {
         logger.warn('Middleware: Access Token không hợp lệ hoặc đã hết hạn', { path: req.originalUrl });
@@ -129,10 +127,8 @@ const userMiddlewareAPI = (req, res, next) => {
         });
     }
     
-    // Gắn thông tin user vào request để truyền sang hàm getAccountAPI
     req.user = decoded; 
 
-    // Kiểm tra quyền (giữ nguyên logic cũ của bạn)
     const usernameInUrl = req.params.username;
     if (usernameInUrl) {
         if (decoded.role !== 'admin' && usernameInUrl !== decoded.username) {
@@ -144,13 +140,11 @@ const userMiddlewareAPI = (req, res, next) => {
         }
     }
     
-    next(); // Cho phép đi tiếp qua hàm getAccountAPI
+    next();
 };
 
-// lấy thông tin người dùng (Đã sửa cho gọn lại)
 const getAccountAPI = (req, res) => {
   try {
-    // Thông tin req.user đã được middleware ở trên xử lý và truyền xuống
     if (req.user) {
       return res.status(200).json({
         errCode: 0,
@@ -176,35 +170,24 @@ const getAccountAPI = (req, res) => {
   }
 };
 
-
-//đăng xuất
 const userLogoutAPI = (req, res) => {
     logger.info('Người dùng đăng xuất', { username: req.user?.username });
-    res.clearCookie('jwt', {path: "/", httpOnly: true}); // Xóa cookie chứa token
+    res.clearCookie('jwt', getCookieOptions());
     return res.status(200).json({
-        errCode: 1,
+        errCode: 0,
         message: "Đăng xuất thành công.",
     });
 };
 
-
-
-
-//////////////////////////////xử lý thông tin người dùng/////////////////////////////////////////
-
-// lấy toàn bộ thông tin người dùng
 const getdetailUserbyUsernameAPI = async (req, res) => {
     let data = await userModel.getDetailUserByUsernameAPI(req.params.username);
     return res.status(200).json({
       errCode: 0,
       message: "Success",
       detailuser: data
-    })
-  }
+    });
+};
 
-
-
-// đăng ký người dùng
 const addUserAPI = async (req, res) => {
   try {
     const { username, password, fullname, email, phone } = req.body;
@@ -267,7 +250,6 @@ const getEmailVerifyUserAPI = async (req, res) => {
   }
 };
 
-// đăng nhập google và đăng ký google luôn
 const addGoogleUserAPI = async (req, res) => {
   try {
     const { googleId, email, fullname } = req.body;
@@ -292,7 +274,6 @@ const addGoogleUserAPI = async (req, res) => {
       });
     }
 
-    // Tạo payload cho JWT
     const payload = {
       userId: result.user_id,
       username: result.username,
@@ -301,19 +282,10 @@ const addGoogleUserAPI = async (req, res) => {
       avatar: result.avatar,
     };
 
-    // Tạo refresh token
     const refreshToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
 
-    // Thiết lập cookie jwt
-    res.cookie('jwt', refreshToken, {
-      httpOnly: true,
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-    });
+    res.cookie('jwt', refreshToken, getCookieOptions());
 
-    // Tạo access token
     const accessToken = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '15m' });
 
     logger.info('Đăng nhập Google thành công', { username: result.username, email });
@@ -333,8 +305,6 @@ const addGoogleUserAPI = async (req, res) => {
   }
 };
 
-
-// xóa ảnh
 const deleteUserImage = (filename) => {
   if (!filename) return;
   try {
@@ -348,8 +318,6 @@ const deleteUserImage = (filename) => {
   }
 };
 
-
-// Cập nhật người dùng
 const updateUserAPI = async (req, res) => {
   try {
       const {
@@ -365,20 +333,17 @@ const updateUserAPI = async (req, res) => {
           provider,
       } = req.body;
 
-      // Validate required fields
       if (!username) {
           logger.warn('API Cập nhật người dùng thất bại: Thiếu username');
           throw new Error("Thiếu thông tin bắt buộc: username.");
       }
 
-      // Retrieve the old user data
       const oldUser = await userModel.getUserByUsername(username);
       if (!oldUser) {
           logger.warn('API Cập nhật người dùng thất bại: Người dùng không tồn tại', { username });
           throw new Error("Người dùng không tồn tại.");
       }
 
-      // Handle avatar upload
       let newAvatar = oldUser.avatar;
       if (req.file) {
           newAvatar = req.file.filename;
@@ -387,7 +352,6 @@ const updateUserAPI = async (req, res) => {
           }
       }
 
-      // Prepare update fields
       const updateFields = {
           username,
           fullname: fullname || oldUser.fullname,
@@ -402,11 +366,9 @@ const updateUserAPI = async (req, res) => {
           avatar: newAvatar,
       };
 
-      // Update user
       const updatedUser = await userModel.updateUserAPI(username, updateFields);
       logger.info('API Cập nhật người dùng thành công', { username });
 
-      //TẠO THÔNG BÁO GỬI ĐẾN USER
       try {
         const userId = oldUser.user_id || oldUser.id;
         if (userId) {
@@ -416,7 +378,7 @@ const updateUserAPI = async (req, res) => {
             message: 'Thông tin tài khoản của bạn đã được cập nhật thành công.',
             type: 'account',
             created_by: 'system',
-            link: `/account/${username}` // Đường dẫn khớp với React Router (/account/:username)
+            link: `/account/${username}`
           });
         }
       } catch (notiErr) {
@@ -441,13 +403,11 @@ const updateUserAPI = async (req, res) => {
   }
 };
 
-// đổi mật khẩu
 const changePasswordAPI = async (req, res) => {
   try {
       const { oldPassword, newPassword, confirmPassword } = req.body;
-      const username = req.user.username; // Lấy username từ middleware (đã xác thực)
+      const username = req.user.username;
 
-      // Validate input
       if (!newPassword || !confirmPassword) {
           logger.warn('Đổi mật khẩu thất bại: Thiếu mật khẩu mới/xác nhận', { username });
           return res.status(400).json({
@@ -464,7 +424,6 @@ const changePasswordAPI = async (req, res) => {
           });
       }
 
-      // Kiểm tra độ dài mật khẩu mới
       if (newPassword.length < 6) {
           logger.warn('Đổi mật khẩu thất bại: Mật khẩu quá ngắn', { username });
           return res.status(400).json({
@@ -473,7 +432,6 @@ const changePasswordAPI = async (req, res) => {
           });
       }
 
-      // Lấy thông tin người dùng
       const user = await userModel.getUserByUsernameAPI(username);
       if (!user) {
           logger.warn('Đổi mật khẩu thất bại: Người dùng không tồn tại', { username });
@@ -483,7 +441,6 @@ const changePasswordAPI = async (req, res) => {
           });
       }
 
-      // Nếu không phải người dùng Google, yêu cầu mật khẩu cũ
       if (user.password !== 'google-auth' && !oldPassword) {
           logger.warn('Đổi mật khẩu thất bại: Thiếu mật khẩu cũ', { username });
           return res.status(400).json({
@@ -492,7 +449,6 @@ const changePasswordAPI = async (req, res) => {
           });
       }
 
-      // Gọi model để đổi mật khẩu
       const result = await userModel.changePasswordAPI(username, oldPassword, newPassword);
       logger.info('Đổi mật khẩu thành công', { username });
 
@@ -509,7 +465,6 @@ const changePasswordAPI = async (req, res) => {
   }
 };
 
-// đặt lại mật khẩu
 const requestPasswordResetAPI = async (req, res) => {
   try {
       const { usernameOrEmail } = req.body;
@@ -538,7 +493,6 @@ const requestPasswordResetAPI = async (req, res) => {
   }
 };
 
-// GET: Render password reset form
 const getResetPasswordAPI = async (req, res) => {
   try {
       const { token } = req.query;
@@ -552,7 +506,6 @@ const getResetPasswordAPI = async (req, res) => {
           });
       }
 
-      // Verify token using userModel function
       await userModel.verifyResetTokenAPI(token);
 
       return res.render('resetPassword', {
@@ -570,7 +523,6 @@ const getResetPasswordAPI = async (req, res) => {
   }
 };
 
-// POST: Handle password reset form submission
 const resetPasswordAPI = async (req, res) => {
   try {
       const { token, newPassword, confirmPassword } = req.body;
@@ -614,12 +566,10 @@ const resetPasswordAPI = async (req, res) => {
       logger.error('Lỗi khi xử lý form đặt lại mật khẩu', { error: error.message, stack: error.stack });
       return res.render('resetPassword', {
           errorMessage: error.message || 'Có lỗi xảy ra khi đặt lại mật khẩu. Vui lòng thử lại sau!',
-          successMessage: null,
           token: req.body.token || null,
       });
   }
 };
-
 
 export default {
     userMiddlewareAPI,
